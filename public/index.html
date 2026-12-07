@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>باك معاك — مراجعة الباك بالتونسي</title>
+<meta name="description" content="باك معاك: دروس، résumés، cartes mentales، تمارين مصلّحة، تحليل الباكات القديمة ومعلّم ذكي يفسّرلك بالتونسي.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Noto+Kufi+Arabic:wght@700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img class="logo" src="logo.svg" alt="" width="48" height="48">
+    <div><h1>باك <span>معاك</span></h1><p class="tag">دروس، تمارين وباك بالتونسي، والمصطلحات بالفرنساوي</p></div>
+  </div>
+  <div class="acct" id="acct"></div>
+</header>
+
+<nav class="tabs-main scroll" aria-label="الأقسام">
+  <a href="#cours" data-v="cours">الدروس</a>
+  <a href="#exos" data-v="exos">التمارين</a>
+  <a href="#bac" data-v="bac">الباك 2027</a>
+  <a href="#ai" data-v="ai">اسأل المعلّم</a>
+</nav>
+
+<div class="subjbar">
+  <span class="subj on">Maths · Sciences expérimentales</span>
+  <span class="subj off" title="قريب">Maths · Section Maths</span>
+  <span class="subj off" title="قريب">Physique</span>
+  <span class="subj off" title="قريب">SVT</span>
+  <span class="subj off" title="قريب">Maths · Éco-Gestion</span>
+  <span class="soon">المواد الأخرى قريب</span>
+</div>
+
+<main id="v-cours" class="view wrap" hidden>
+  <section class="hero">
+    <div>
+      <h2>كل دروس الـ maths متاع الباك، مفسّرة بالشويّة</h2>
+      <p>كل chapitre فيه: شرح بالتونسي، résumé بالفرنساوي كيف الكرّاس، carte mentale، astuces du bac، فيديوهات، وتمارين مصلّحة من السهل للصعيب.</p>
+    </div>
+    <div class="stats" id="heroStats"></div>
+  </section>
+  <div class="grid" id="chapGrid"></div>
+</main>
+
+<main id="v-chap" class="view wrap narrow" hidden></main>
+
+<main id="v-exos" class="view wrap" hidden>
+  <h2 class="vh">التمارين المصلّحة</h2>
+  <p class="lead">حاول وحدك الأوّل. إذا تبلوكيت، شوف l'indice، وبعد le corrigé. وإذا مازلت ما فهمتش، اسأل المعلّم.</p>
+  <div class="filters">
+    <label class="f" for="fChap">الـ chapitre</label><select id="fChap"></select>
+    <div class="lvls" id="fLvl" role="group" aria-label="المستوى"></div>
+  </div>
+  <div id="exList"></div>
+</main>
+
+<main id="v-bac" class="view wrap" hidden></main>
+
+<main id="v-ai" class="view app" hidden>
+  <aside class="side">
+    <div class="card">
+      <h2>شنوّة تقرا؟</h2>
+      <div class="pick"><div><label class="f" for="sec">الشعبة</label><select id="sec"></select></div>
+      <div><label class="f" for="sub">المادّة</label><select id="sub"></select></div></div>
+    </div>
+    <div class="card"><h2>شنوّة تحبّ نعملو؟</h2><div class="modes" id="modes"></div></div>
+    <div class="card n"><p class="note"><b>ردّ بالك:</b> الذكاء الاصطناعي ينجم يغلط. ديما ثبّت مع أستاذك ومع الكتاب المدرسي.</p></div>
+  </aside>
+  <section class="page" aria-label="الكرّاس">
+    <div class="ph"><span class="ctx" id="ctx"></span><button class="ghost" id="reset" type="button">حديث جديد</button></div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <form class="bar" id="form">
+      <div class="pv" id="pv" hidden><img id="pvimg" alt="صورة التمرين"><span>الصورة باش تتبعث مع سؤالك</span><button class="ghost" type="button" id="pvx">نحّي</button></div>
+      <button class="att" type="button" id="att" title="صوّر التمرين" aria-label="زيد صورة التمرين" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp" capture="environment" hidden>
+      <textarea id="q" rows="1" placeholder="اكتب سؤالك هنا… تنجم تكتب بالتونسي، بالعربي ولا بالفرنساوي"></textarea>
+      <button class="send" id="send" type="submit">ابعث</button>
+    </form>
+  </section>
+</main>
+
+<footer class="foot"><span>باك معاك — مشروع MRM</span><a href="privacy.html" id="privLink">الخصوصية والشروط</a><span>الأجوبة والدروس للمراجعة؛ ثبّت ديما مع أستاذك.</span></footer>
+
+<dialog id="authDlg">
+  <form method="dialog" id="authForm">
+    <h2>ادخل لباك معاك</h2>
+    <p>حساب مجاني يعطيك أسئلة كل نهار. ما تحتاجش كارطة باش تبدا.</p>
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-t="signup" aria-selected="true">حساب جديد</button><button type="button" role="tab" data-t="login" aria-selected="false">عندي حساب</button></div>
+    <input id="aName" autocomplete="name" placeholder="اسمك">
+    <input id="aEmail" type="email" autocomplete="email" placeholder="الإيميل" required>
+    <input id="aPass" type="password" autocomplete="new-password" placeholder="كلمة السرّ (8 حروف على الأقل)" required minlength="8">
+    <p class="formerr" id="aErr"></p>
+    <div class="row"><button class="btn" id="aGo" type="submit">ابدا</button><button class="btn alt" type="button" data-close>موش توّا</button></div>
+  </form>
+</dialog>
+
+<dialog id="planDlg">
+  <h2>كمّل مراجعتك بلا حدود</h2>
+  <p id="planWhy">اشترك وخلّص بالدينار عن طريق Flouci، بالكارط ولا بالمحفظة.</p>
+  <div class="plans" id="plans"></div>
+  <p class="formerr" id="pErr"></p>
+  <div class="row"><button class="btn alt" type="button" data-close>موش توّا</button></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js" defer></script>
+<script src="figures.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
