@@ -27,23 +27,18 @@
   <a href="#ai" data-v="ai">اسأل المعلّم</a>
 </nav>
 
-<div class="subjbar">
-  <span class="subj on">Maths · Sciences expérimentales</span>
-  <span class="subj off" title="قريب">Maths · Section Maths</span>
-  <span class="subj off" title="قريب">Physique</span>
-  <span class="subj off" title="قريب">SVT</span>
-  <span class="subj off" title="قريب">Maths · Éco-Gestion</span>
-  <span class="soon">المواد الأخرى قريب</span>
-</div>
+<div class="subjbar" id="subjbar" role="group" aria-label="المادّة"></div>
 
 <main id="v-cours" class="view wrap" hidden>
   <section class="hero">
     <div>
-      <h2>كل دروس الـ maths متاع الباك، مفسّرة بالشويّة</h2>
+      <p class="hsub" id="heroSub"></p>
+      <h2>كل دروس الباك، مفسّرة بالشويّة</h2>
       <p>كل chapitre فيه: شرح بالتونسي، résumé بالفرنساوي كيف الكرّاس، carte mentale، astuces du bac، فيديوهات، وتمارين مصلّحة من السهل للصعيب.</p>
     </div>
     <div class="stats" id="heroStats"></div>
   </section>
+  <p class="cnote" id="cNote" hidden></p>
   <div class="grid" id="chapGrid"></div>
 </main>
 

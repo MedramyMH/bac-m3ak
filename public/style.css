@@ -208,10 +208,14 @@ dialog input[type=email],dialog input[type=password]{direction:ltr;text-align:ri
 .fg-c1{stroke:var(--red);stroke-width:2.6;fill:none}
 .fg-c2{stroke:var(--blue);stroke-width:2.6;fill:none}
 .fg-c3{stroke:var(--soft);stroke-width:1.4;fill:none;stroke-dasharray:6 5}
-.fg-asym{stroke:var(--soft);stroke-width:1.4;stroke-dasharray:4 4}
+.fg-asym{stroke:var(--soft);stroke-width:1.4;stroke-dasharray:4 4;fill:none}
+.hsub{direction:ltr;text-align:right;margin:0 0 4px;font-weight:600;color:var(--blue);font-size:15px}
 .fg-web{stroke:var(--blue);stroke-width:1.8;fill:none}
 .fg-shade{fill:color-mix(in srgb,var(--blue) 22%,transparent)}
 .fg-pt{fill:var(--red)}.fg-pt2{fill:var(--blue)}
+.fg-ped{fill:var(--paper);stroke:var(--ink);stroke-width:1.8}
+.subj{cursor:pointer;background:none;font:inherit;font-size:13px;color:inherit}.subj small{opacity:.7;margin-inline-start:4px}
+.cnote{font-size:14px;color:var(--soft);margin:6px 0 0}
 .fg-t{fill:var(--soft);font:13px "IBM Plex Sans Arabic",system-ui,sans-serif}
 .fg-l{fill:var(--ink);font:14px "IBM Plex Sans Arabic",system-ui,sans-serif}
 .fg-l.c1{fill:var(--red)}.fg-l.c2{fill:var(--blue)}
@@ -232,3 +236,7 @@ dialog input[type=email],dialog input[type=password]{direction:ltr;text-align:ri
 .fig svg,.mm svg,.fig svg text,.mm svg text{direction:ltr;unicode-bidi:isolate}
 .mm-k{font-size:14.5px}.mm-bt{font-size:15.5px}.mm-ct{font-size:17px}
 .katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}.fr-block{overflow-wrap:anywhere}
+.code{direction:ltr;text-align:left;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:8px 0}.code code{white-space:pre}
+.subjbar{flex-direction:column;align-items:stretch;gap:6px}
+.sgrp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;direction:ltr;justify-content:flex-end}
+.sgl{font-size:12px;font-weight:700;color:var(--soft);min-width:128px;text-align:right;order:99;direction:ltr}

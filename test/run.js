@@ -90,6 +90,12 @@ const { server, db } = require("../server");
   r = await req("/api/chat", { mode: "explain", chapter: "ln", messages: [{ role: "user", content: "فسّرلي ln" }] }); assert.strictEqual(r.status, 200); await r.text();
   assert.ok(JSON.parse(calls.at(-1).opts.body).system.includes("COURSE CONTEXT"), "chapter context added");
   assert.ok(JSON.parse(calls.at(-1).opts.body).system.includes("in French, in Latin letters"), "French technical terms rule");
+  r = await req("/content/index.json"); assert.strictEqual(r.status, 200);
+  const idx = await r.json(); assert.ok(idx.courses.length >= 5, "all courses listed");
+  for (const c of idx.courses) { const rc = await req("/content/" + c.file); assert.strictEqual(rc.status, 200); assert.strictEqual((await rc.json()).chapters.length, c.chapters, c.id); }
+  u.usage.count = 0;
+  r = await req("/api/chat", { mode: "explain", section: "exp", subject: "العلوم الفيزيائية", chapter: "rc", messages: [{ role: "user", content: "فسّرلي le dipôle RC" }] }); assert.strictEqual(r.status, 200); await r.text();
+  assert.ok(JSON.parse(calls.at(-1).opts.body).system.includes("Condensateur et dipôle RC"), "physics chapter context added");
   u.usage.count = 2;
 
   // free quota (2/day) is used up

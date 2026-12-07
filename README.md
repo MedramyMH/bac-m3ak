@@ -12,16 +12,32 @@ An AI tutor for Tunisian bac students that explains lessons, corrects exercises 
 | `store.js` | Saves data to `data/db.json`. Good for the first few hundred students |
 | `public/` | The website students use (`index.html`, `app.js`, `style.css`, `privacy.html`) |
 | `public/app.js`, `public/figures.js` | Courses, exercises, bac analysis, mind maps and drawings, and the tutor chat |
-| `content-src/` | The course content (one file per group of chapters, plus `bac.js` for the past-paper analysis and `mock.js` for the 2027 practice paper). Edit these, then run `node content-src/build.js` to rebuild `public/content/math-exp.json` |
+| `content-src/` | The course content (one file per group of chapters, plus `bac.js` for the past-paper analysis and `mock.js` for the 2027 practice paper). Edit these, then run `node content-src/build.js` to rebuild `public/content/*.json` (one file per course, plus `index.json`) |
 | `test/run.js` | Automatic test of the full flow with fake Claude and fake Flouci |
 
 No packages to install. It needs Node.js 18 or newer.
 
 ## Content so far
 
-- Maths, section Sciences expérimentales: all 11 chapters of the programme, each with a Tounsi explanation, a French résumé, a mind map, bac tips, common mistakes, YouTube links and 5 corrected exercises (3 for statistics).
-- Bac analysis: 15 main sessions (2010–2019, 2022–2026) and a 2027 practice paper.
-- Next subjects follow the same format: Maths section Maths, Physique, SVT, Maths Éco-Gestion.
+Each chapter has a Tounsi explanation, a French résumé, a mind map, bac tips, common mistakes, a figure where useful, a YouTube search link and corrected exercises (easy to bac level).
+
+| Subject | Section | Chapters | Corrected exercises | Bac analysis |
+|---|---|---|---|---|
+| Mathématiques | Sciences expérimentales | 11 | 89 | 15 sessions |
+| Sciences physiques | Sciences expérimentales | 15 | 83 | 3 sessions |
+| SVT | Sciences expérimentales | 7 | 41 | not yet |
+| Mathématiques | Mathématiques | 16 | 111 | not yet |
+| Sciences physiques | Mathématiques | 14 | 78 | not yet |
+| Mathématiques | Sciences techniques | 11 | 85 | not yet |
+| Sciences physiques | Sciences techniques | 12 | 66 | not yet |
+| Algorithmique et programmation | Sciences de l'informatique | 6 | 22 | not yet |
+| Mathématiques | Sciences de l'informatique | 10 | 75 | not yet |
+| Technologie | Sciences techniques | 5 | 16 | not yet |
+| Économie | Économie et Gestion | 5 | 18 | not yet |
+| Gestion | Économie et Gestion | 6 | 19 | not yet |
+| Mathématiques | Économie et Gestion | 8 | 58 | not yet |
+
+Not done yet: Lettres and Sport sections; philosophie, arabe, français, anglais, histoire-géographie, pensée islamique, informatique (all sections), SVT for the Maths section; bac analysis for most courses and sessions 2000–2009, 2020, 2021. Chapter lists for Maths Techniques/Informatique and Technologie still need a teacher's check.
 - Every course must be checked by a teacher before it is sold.
 
 ## Run it on your computer

@@ -13,13 +13,21 @@ const D = db.data;
 const PUBLIC = path.join(__dirname, "public");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".json": "application/json; charset=utf-8" };
 
-// Course content, so the tutor can stick to the same notation as the lesson a student came from.
-let COURSE = null;
-try { COURSE = JSON.parse(fs.readFileSync(path.join(PUBLIC, "content", "math-exp.json"), "utf8")); } catch { console.warn("course content not found (public/content/math-exp.json)"); }
+
+// Course content: every chapter of every course, for the tutor's context.
+const CHAPTERS = new Map();
+try {
+  const idx = JSON.parse(fs.readFileSync(path.join(PUBLIC, "content", "index.json"), "utf8"));
+  for (const c of idx.courses) {
+    const course = JSON.parse(fs.readFileSync(path.join(PUBLIC, "content", c.file), "utf8"));
+    for (const ch of course.chapters) if (!CHAPTERS.has(ch.id)) CHAPTERS.set(ch.id, { ch, course });
+  }
+} catch { console.warn("course content not found (public/content/index.json)"); }
 function chapterContext(id) {
-  const ch = COURSE && COURSE.chapters.find(c => c.id === id);
-  if (!ch) return "";
-  return `\n\nCOURSE CONTEXT (Bac M3ak lesson \"${ch.title}\", section sciences expérimentales; use the same notation and level): ` + ch.resume.map(p => p.h + ": " + p.pts.join(" ")).join(" | ").slice(0, 3500);
+  const hit = CHAPTERS.get(id);
+  if (!hit) return "";
+  const { ch, course } = hit;
+  return `\n\nCOURSE CONTEXT (Bac M3ak lesson "${ch.title}", ${course.subject}, section ${course.section}; use the same notation and level): ` + ch.resume.map(p => p.h + ": " + p.pts.join(" ")).join(" | ").slice(0, 3500);
 }
 
 // ---------- helpers ----------

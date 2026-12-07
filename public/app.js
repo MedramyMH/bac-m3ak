@@ -9,8 +9,10 @@ function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on
 function inline(parent, text) { String(text).split(/(\*\*[^*]+\*\*)/g).forEach(part => { if (/^\*\*[^*]+\*\*$/.test(part)) parent.append(el("strong", null, part.slice(2, -2))); else if (part) parent.append(part); }); }
 function renderMath(node) { if (window.renderMathInElement) { try { renderMathInElement(node, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }, { left: "\\(", right: "\\)", display: false }, { left: "\\[", right: "\\]", display: true }], throwOnError: false }); } catch {} } }
 function format(node, text, opts = {}) {
-  node.textContent = ""; let list = null;
+  node.textContent = ""; let list = null, code = null;
   String(text).replace(/\r/g, "").split("\n").forEach(line => { const t = line.trim();
+    if (t.startsWith("```")) { if (code) { code = null; } else { list = null; const pre = el("pre", "code"); code = el("code"); pre.append(code); node.append(pre); } return; }
+    if (code) { code.textContent += (code.textContent ? "\n" : "") + line; return; }
     if (!t) { list = null; return; }
     const h = t.match(/^#{1,4}\s+(.*)$/), li = t.match(opts.keepNumbers ? /^(?:[-•*])\s+(.*)$/ : /^(?:[-•*]|\d+[.)])\s+(.*)$/);
     if (h) { list = null; const s = el("span", "h"); inline(s, h[1]); node.append(s); return; }
@@ -21,7 +23,8 @@ function format(node, text, opts = {}) {
 const mathText = (tag, cls, text) => { const e = el(tag, cls); inline(e, text); renderMath(e); return e; };
 
 // ---------- state ----------
-let C = null;            // course content
+let C = null;            // current course content
+let IDX = null;          // list of courses (content/index.json)
 let SERVER = null;       // server config when running on our own server
 let me = null;           // logged-in user (server mode)
 let sample = null;       // Claude in the artifact preview
@@ -48,8 +51,8 @@ const sections = () => (SERVER ? SERVER.sections : LOCAL_SECTIONS);
 const modes = () => (SERVER ? SERVER.modes : MODES);
 const chapById = id => C && C.chapters.find(c => c.id === id);
 const bacKey = ch => ({ limites: "analyse", integrales: "aire" }[ch.id] || ch.topic);
-function bacCount(key) { if (!C) return 0; return C.bac.years.filter(y => y.ex.some(e => e.k.includes(key))).length; }
-function bacLastYear(key) { const ys = C.bac.years.filter(y => y.ex.some(e => e.k.includes(key))).map(y => y.y); return ys.length ? Math.max(...ys) : null; }
+function bacCount(key) { if (!C || !C.bac) return 0; return C.bac.years.filter(y => y.ex.some(e => e.k.includes(key))).length; }
+function bacLastYear(key) { if (!C.bac) return null; const ys = C.bac.years.filter(y => y.ex.some(e => e.k.includes(key))).map(y => y.y); return ys.length ? Math.max(...ys) : null; }
 
 // ---------- router ----------
 const VIEWS = ["cours", "chap", "exos", "bac", "ai"];
@@ -62,6 +65,7 @@ function route() {
   document.querySelectorAll(".tabs-main a").forEach(a => a.toggleAttribute("aria-current", a.dataset.v === (view === "chap" ? "cours" : view)));
   if (a11yFirst) a11yFirst = false; else window.scrollTo(0, 0);
   if (!C && view !== "ai") return;
+  if (view === "chap" && !chapById(chap) && IDX) { const other = IDX.courses.find(c => c.ids.includes(chap)); if (other) { loadCourse(other.id).then(route); return; } }
   if (view === "cours") renderCours();
   if (view === "chap") renderChap(chap);
   if (view === "exos") renderExos();
@@ -74,16 +78,20 @@ const go = h => { if (location.hash === h) route(); else location.hash = h; };
 
 // ---------- courses ----------
 function renderCours() {
-  const g = $("chapGrid"); if (g.dataset.done) return; g.dataset.done = 1;
-  const nEx = C.chapters.reduce((s, c) => s + c.ex.length, 0) + C.mock.ex.length;
+  const g = $("chapGrid"); if (g.dataset.done) return; g.dataset.done = 1; g.textContent = "";
+  $("heroSub").textContent = `${C.subject} · ${C.section}`;
+  const cn = $("cNote"); cn.textContent = C.note || ""; cn.hidden = !C.note;
+  const nEx = C.chapters.reduce((s, c) => s + c.ex.length, 0) + (C.mock ? C.mock.ex.length : 0);
   const st = $("heroStats"); st.textContent = "";
-  [[C.chapters.length, "chapitres"], [nEx, "تمرين مصلّح"], [C.bac.years.length, "باك محلّل"]].forEach(([n, t]) => { const d = el("div", "stat"); d.append(el("b", null, n), el("span", null, t)); st.append(d); });
+  const stats = [[C.chapters.length, "chapitres"], [nEx, "تمرين مصلّح"]]; if (C.bac) stats.push([C.bac.years.length, "باك محلّل"]);
+  stats.forEach(([n, t]) => { const d = el("div", "stat"); d.append(el("b", null, n), el("span", null, t)); st.append(d); });
   C.chapters.forEach(ch => {
     const a = el("a", "chap"); a.href = "#c-" + ch.id;
-    a.append(el("span", "num", "Chapitre " + ch.num), el("h3", null, ch.title));
+    a.append(el("span", "num", (ch.part ? ch.part + " · " : "") + "Chapitre " + ch.num), el("h3", null, ch.title));
     const p = el("p"); p.style.direction = "ltr"; p.style.textAlign = "left"; p.textContent = ch.resume.map(r => r.h).join(" · "); a.append(p);
     const meta = el("div", "meta"); const k = bacKey(ch), n = bacCount(k);
-    meta.append(el("span", "badge" + (n >= 12 ? " hot" : ""), `في الباك: ${n}/${C.bac.years.length}`), el("span", "badge", `${ch.ex.length} تمارين`));
+    if (C.bac) meta.append(el("span", "badge" + (n >= Math.max(3, C.bac.years.length * 0.8) ? " hot" : ""), `في الباك: ${n}/${C.bac.years.length}`));
+    meta.append(el("span", "badge", `${ch.ex.length} تمارين`));
     a.append(meta); g.append(a);
   });
 }
@@ -93,9 +101,9 @@ function renderChap(id) {
   const ch = chapById(id), v = $("v-chap"); v.textContent = "";
   if (!ch) { v.append(el("p", null, "ما لقيناش الدرس هذا.")); return; }
   const back = el("a", "back", "→ كل الدروس"); back.href = "#cours"; v.append(back);
-  const head = el("div", "ch-head"); head.append(el("span", "num", "Chapitre " + ch.num + " · Maths · Sciences expérimentales"), el("h2", null, ch.title));
+  const head = el("div", "ch-head"); head.append(el("span", "num", (ch.part ? ch.part + " · " : "") + "Chapitre " + ch.num + " · " + C.short), el("h2", null, ch.title));
   const k = bacKey(ch), n = bacCount(k), last = bacLastYear(k);
-  const meta = el("div", "meta"); meta.append(el("span", "badge" + (n >= 12 ? " hot" : ""), `جات في ${n} باك من ${C.bac.years.length}` + (last ? ` · آخر مرّة ${last}` : "")));
+  const meta = el("div", "meta"); if (C.bac) meta.append(el("span", "badge" + (n >= Math.max(3, C.bac.years.length * 0.8) ? " hot" : ""), `جات في ${n} باك من ${C.bac.years.length}` + (last ? ` · آخر مرّة ${last}` : "")));
   head.append(meta); v.append(head);
   const nav = el("nav", "secnav scroll"); [["s-tn", "بالتونسي"], ["s-res", "Résumé"], ["s-mm", "Carte mentale"], ["s-ast", "Astuces"], ["s-vid", "فيديوهات"], ["s-ex", "تمارين"]].forEach(([h, t]) => { const a = el("a", null, t); a.href = "#c-" + ch.id; a.onclick = e => { e.preventDefault(); $(h).scrollIntoView({ behavior: "smooth" }); }; nav.append(a); });
   v.append(nav);
@@ -117,7 +125,7 @@ function renderChap(id) {
 
   const s5 = blk("s-vid", "فيديوهات للشرح"); const vids = el("div", "vids");
   ch.videos.forEach(vd => { if (!/^https:\/\//.test(vd.u)) return; const a = el("a", "vid"); a.href = vd.u; a.target = "_blank"; a.rel = "noopener"; const pl = el("span", "play", "▶"); const tx = el("span"); tx.append(el("b", null, vd.t), el("small", null, vd.src + " · YouTube")); a.append(pl, tx); vids.append(a); });
-  const more = el("a", "vid"); more.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(ch.title + " bac Tunisie sciences expérimentales"); more.target = "_blank"; more.rel = "noopener";
+  const more = el("a", "vid"); more.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(ch.title + " bac Tunisie " + C.section); more.target = "_blank"; more.rel = "noopener";
   const t2 = el("span"); t2.append(el("b", null, "Plus de vidéos sur « " + ch.title + " »"), el("small", null, "Recherche YouTube"));
   more.append(el("span", "play", "⌕"), t2); vids.append(more);
   s5.append(vids, el("p", "note", "الفيديوهات متاع أساتذة آخرين على YouTube، تتحلّ في صفحة جديدة. شوف الدرس هنا الأوّل وبعد الفيديو كان لزم.")); v.append(s5);
@@ -154,10 +162,10 @@ let fLvl = 0;
 function renderExos() {
   const sel = $("fChap");
   if (!sel.dataset.done) {
-    sel.dataset.done = 1; sel.append(new Option("Tous les chapitres", ""));
+    sel.dataset.done = 1; sel.textContent = ""; sel.append(new Option("Tous les chapitres", ""));
     C.chapters.forEach(c => sel.append(new Option(c.num + ". " + c.title, c.id)));
     sel.onchange = drawEx;
-    const lv = $("fLvl"); [["الكل", 0], ["سهل", 1], ["متوسّط", 2], ["نوع الباك", 3]].forEach(([t, n]) => { const b = el("button", null, t); b.type = "button"; b.setAttribute("aria-pressed", String(n === fLvl)); b.onclick = () => { fLvl = n; lv.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", String(i === n))); drawEx(); }; lv.append(b); });
+    const lv = $("fLvl"); if (lv.childElementCount) { drawEx(); return; } [["الكل", 0], ["سهل", 1], ["متوسّط", 2], ["نوع الباك", 3]].forEach(([t, n]) => { const b = el("button", null, t); b.type = "button"; b.setAttribute("aria-pressed", String(n === fLvl)); b.onclick = () => { fLvl = n; lv.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", String(i === n))); drawEx(); }; lv.append(b); });
   }
   drawEx();
 }
@@ -169,10 +177,17 @@ function drawEx() {
 
 // ---------- bac ----------
 function renderBac() {
-  const v = $("v-bac"); if (v.dataset.done) return; v.dataset.done = 1;
+  const v = $("v-bac"); if (v.dataset.done) return; v.dataset.done = 1; v.textContent = "";
+  if (!C.bac) {
+    v.append(el("h2", "vh", "تحليل الباك: " + C.short));
+    v.append(el("p", "lead", "التحليل متاع الباك للمادّة هاذي مازال ما كملش. توّا متوفّر لـ:"));
+    const ch = el("div", "chips"); IDX && IDX.courses.filter(c => c.bacYears).forEach(c => { const b = el("button", "chip", `${c.short} · ${c.bacYears} sessions`); b.type = "button"; b.onclick = () => loadCourse(c.id).then(route); ch.append(b); });
+    v.append(ch, el("p", "note", "الدروس والتمارين متاع المادّة هاذي موجودين في «الدروس» و«التمارين». والمواضيع الكل من 1994 على bacweb.tn."));
+    return;
+  }
   const B = C.bac, yrs = B.years.map(y => y.y), N = yrs.length;
   v.append(el("h2", "vh", "Bac 2027: شنوّة يجي على الأرجح؟"));
-  v.append(mathText("p", "lead", `حلّلنا ${N} sessions principales متاع باك sciences expérimentales (${yrs[0]}–${yrs[N - 1]}) وحسبنا قدّاش من مرّة جا كل موضوع. هاذي توقّعات مبنيّة على الإحصائيات، موش ضمان: لازم تراجع البرنامج الكل.`));
+  v.append(mathText("p", "lead", `حلّلنا ${N} sessions principales متاع باك ${C.section}، ${C.subject} (${yrs[0]}–${yrs[N - 1]}) وحسبنا قدّاش من مرّة جا كل موضوع. هاذي توقّعات مبنيّة على الإحصائيات، موش ضمان: لازم تراجع البرنامج الكل.`));
   const pr = el("div", "prono");
   B.prono.forEach((p, i) => {
     const c = el("div", "pcard l" + i); c.append(el("h4", null, p.lvl));
@@ -181,7 +196,7 @@ function renderBac() {
   });
   v.append(pr);
 
-  const s1 = blk("b-heat", "شنوّة جا كل عام", "session principale, sciences expérimentales"); const tw = el("div", "tablewrap"); const tb = el("table", "heat");
+  const s1 = blk("b-heat", "شنوّة جا كل عام", "session principale, " + C.section); const tw = el("div", "tablewrap"); const tb = el("table", "heat");
   const allYears = []; for (let y = yrs[0]; y <= yrs[N - 1]; y++) allYears.push(y);
   const thead = el("thead"); const hr = el("tr"); hr.append(el("th", null, "Thème")); allYears.forEach(y => hr.append(el("th", null, String(y).slice(2)))); hr.append(el("th", null, "Total")); thead.append(hr); tb.append(thead);
   const tbody = el("tbody");
@@ -194,10 +209,12 @@ function renderBac() {
   B.years.slice().reverse().forEach(y => { const d = el("details"); const sm = el("summary", null, `Bac ${y.y} — session principale`); d.append(sm); const ol = el("ol"); y.ex.forEach(e => ol.append(el("li", null, (e.p ? `(${e.p} pts) ` : "") + e.t))); d.append(ol); const a = el("a", null, "المصدر: sujet / corrigé"); a.href = y.src; a.target = "_blank"; a.rel = "noopener"; d.append(a); yl.append(d); });
   s2.append(yl); v.append(s2);
 
-  const s3 = blk("b-mock", "Sujet type bac 2027", C.mock.duree); s3.classList.add("mock");
-  s3.append(mathText("p", "lead fr-block", C.mock.intro));
-  C.mock.ex.forEach(e => s3.append(exCard(chapById(e.ch) || C.chapters[0], { ...e, lvl: 0 }, { prefix: "Exercice " + e.n })));
-  v.append(s3);
+  if (C.mock) {
+    const s3 = blk("b-mock", "Sujet type bac 2027", C.mock.duree); s3.classList.add("mock");
+    s3.append(mathText("p", "lead fr-block", C.mock.intro));
+    C.mock.ex.forEach(e => s3.append(exCard(chapById(e.ch) || C.chapters[0], { ...e, lvl: 0 }, { prefix: "Exercice " + e.n })));
+    v.append(s3);
+  }
 
   const s4 = blk("b-src", "الأرشيف الكامل"); s4.append(mathText("p", "fr-block note", B.note));
   const ul = el("ul"); B.archive.forEach(a => { const li = el("li"); const l = el("a", null, a.t); l.href = a.u; l.target = "_blank"; l.rel = "noopener"; li.append(l); ul.append(li); }); s4.append(ul); v.append(s4);
@@ -230,7 +247,8 @@ function bubble(role, text) {
 function errorIn(a, text) { a.classList.remove("wait"); a.body.textContent = ""; a.body.append(el("p", "err", text)); }
 function openTutor(o) {
   chatChap = o.chapter || null; if (o.mode && modes()[o.mode]) { mode = o.mode; renderModes(); }
-  sec.value = "exp"; fillSubjects(); sub.value = "الرياضيات"; ctxLine();
+  sec.value = (C && C.sectionId) || "exp"; if (!sec.value) sec.value = "exp"; fillSubjects();
+  const want = (C && C.subjectAr) || "الرياضيات"; if ([...sub.options].some(o => o.value === want)) sub.value = want; ctxLine();
   if (history.length) { history = []; hello(); }
   q.value = o.text || ""; go("#ai"); setTimeout(() => { grow(); q.focus(); }, 50);
 }
@@ -354,6 +372,35 @@ function openPlans(why) {
   $("planDlg").showModal();
 }
 
+// ---------- subjects ----------
+const cache = {};
+const GRP = { exp: "Sc. expérimentales", math: "Mathématiques", tech: "Sc. techniques", info: "Sc. informatique", eco: "Éco-Gestion", let: "Lettres", sport: "Sport" };
+function renderSubjBar() {
+  const bar = $("subjbar"); bar.textContent = "";
+  const list = IDX ? IDX.courses : [{ id: "math-exp", short: "Maths · Sc. exp.", grp: "exp", sub: "Maths" }];
+  const groups = [];
+  list.forEach(c => { const g = c.grp || "exp"; let box = groups.find(x => x.g === g); if (!box) { box = { g, items: [] }; groups.push(box); } box.items.push(c); });
+  groups.forEach(({ g, items }) => {
+    const row = el("div", "sgrp"); row.append(el("span", "sgl", GRP[g] || g));
+    items.forEach(c => { const b = el("button", "subj"); b.type = "button"; b.dataset.c = c.id; b.title = c.short + (c.exercises ? ` · ${c.chapters} chapitres · ${c.exercises} exercices` : "");
+      b.append(c.sub || c.short); if (c.exercises) b.append(el("small", null, c.chapters + " ch"));
+      b.onclick = () => { if (C && C.id === c.id) return; loadCourse(c.id).then(() => { if ((location.hash || "").startsWith("#c-")) go("#cours"); else route(); }).catch(() => toast("ما نجّمتش نحمّل المادّة هاذي.")); };
+      row.append(b); });
+    bar.append(row);
+  });
+  markSubj();
+}
+function markSubj() { document.querySelectorAll("#subjbar .subj").forEach(b => { const on = C && b.dataset.c === C.id; b.classList.toggle("on", !!on); b.setAttribute("aria-pressed", String(!!on)); }); }
+async function loadCourse(id) {
+  const meta = IDX && IDX.courses.find(c => c.id === id);
+  if (!cache[id]) { const r = await fetch("content/" + (meta ? meta.file : id + ".json")); if (!r.ok) throw new Error("load"); cache[id] = await r.json(); }
+  C = cache[id]; if (!C.id) C.id = id; if (!C.short) C.short = "Maths · Sc. exp.";
+  store.set("bm-course", id);
+  ["chapGrid", "fChap"].forEach(k => { delete $(k).dataset.done; });
+  delete $("v-bac").dataset.done; $("v-bac").textContent = "";
+  chatChap = null; markSubj();
+}
+
 // ---------- start ----------
 (async () => {
   renderModes(); fillSections(); hello(); grow();
@@ -370,7 +417,10 @@ function openPlans(why) {
     (window.claude && window.claude.use ? window.claude.use("sample") : Promise.resolve(null)).then(async s => { sample = s; if (!s) return; try { const l = await s.limits(); imgOK = !!(l && l.images); $("att").hidden = !imgOK; } catch {} }).catch(() => {});
   }
   renderAcct();
-  try { const r = await fetch("content/math-exp.json"); C = await r.json(); }
+  try { const r = await fetch("content/index.json"); IDX = await r.json(); } catch { IDX = null; }
+  renderSubjBar();
+  const startId = (IDX && IDX.courses.some(c => c.id === store.get("bm-course"))) ? store.get("bm-course") : "math-exp";
+  try { await loadCourse(startId); }
   catch { $("v-cours").prepend(el("p", "err", "ما نجّمتش نحمّل الدروس. حلّ الصفحة من جديد.")); }
   route();
 })();
